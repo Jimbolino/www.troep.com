@@ -35,15 +35,20 @@ final class ThaMusicTest extends TestCase
             'radio.ak.md.npox.nl/*' => Http::response(self::MASTER),
         ]);
 
-        $response = $this->get('/tha-music.htm');
+        $response = $this->get('/tha-music.json');
 
         $response->assertStatus(200);
-        $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
-        $response->assertSee('aac+ 32kbps</a> &middot; <a href="https://radio.ak.md.npox.nl/L1/a/b.isml/hdntl=exp=1~hmac=ab/x-audio_dut=256000.m3u8" target="_blank">aac 256kbps (HLS)</a></td>', false);
-        $response->assertDontSee('<!--npo:npo-radio-2-->', false);
-        // channels NPO gave no HLS stream for keep their invisible marker
-        $response->assertSee('<!--npo:npo-radio-1-->', false);
-        self::assertSame(1, substr_count((string) $response->getContent(), 'aac 256kbps (HLS)'));
+        $response->assertHeader('Content-Type', 'application/json');
+        $stations = self::stations($response->json());
+        self::assertSame(
+            ['url' => 'https://radio.ak.md.npox.nl/L1/a/b.isml/hdntl=exp=1~hmac=ab/x-audio_dut=256000.m3u8', 'codec' => 'aac', 'kbps' => 256, 'hls' => true, 'signed' => true],
+            end($stations['NPO Radio 2']['streams']),
+        );
+        // stations NPO gave no HLS stream for keep just their own streams
+        self::assertCount(1, array_filter(array_merge(...array_column($stations, 'streams')), static fn (array $s): bool => $s['signed'] ?? false));
+        self::assertSame('https://icecast.omroep.nl/radio1-bb-mp3', $stations['NPO Radio 1']['streams'][0]['url']);
+        // slashes stay readable
+        self::assertStringContainsString('"https://icecast.omroep.nl/radio2-bb-mp3"', (string) $response->getContent());
     }
 
     public function testPageStillWorksWhenNpoIsDown(): void
@@ -51,12 +56,21 @@ final class ThaMusicTest extends TestCase
         Http::preventStrayRequests();
         Http::fake(['*' => Http::response('', 500)]);
 
-        $response = $this->get('/tha-music.htm');
+        $response = $this->get('/tha-music.json');
 
         $response->assertStatus(200);
-        $response->assertDontSee('aac 256kbps (HLS)');
-        $response->assertSee('<a href="https://icecast.omroep.nl/radio2-bb-mp3" target="_blank">mp3 192kbps</a>', false);
-        $response->assertSee('<!--npo:npo-radio-2-->', false);
+        $stations = self::stations($response->json());
+        self::assertCount(4, $stations['NPO Radio 2']['streams']);
+        self::assertSame('npo-radio-2', $stations['NPO Radio 2']['npo']);
+    }
+
+    public function testPageAndModules(): void
+    {
+        $this->get('/tha-music.htm')->assertStatus(200);
+        foreach (['app', 'player', 'sources', 'frames', 'analysis', 'store'] as $module) {
+            $this->get("/tha-music/{$module}.js")->assertStatus(200);
+        }
+        $this->get('/tha-music/missing.js')->assertStatus(404);
     }
 
     public function testVariant(): void
@@ -77,5 +91,22 @@ final class ThaMusicTest extends TestCase
             ThaMusicController::variant('https://radio.ft.md.npox.nl/TOKEN/L1/a/b.isml/index.m3u8', "#EXTM3U\r\nb-audio_dut=128000.m3u8\r\nb-audio_dut=256000.m3u8\r\n", 256000),
         );
         self::assertNull(ThaMusicController::variant('https://x/index.m3u8', self::MASTER, 320000));
+    }
+
+    /**
+     * @param array{sections: list<array{stations: list<array<string, mixed>>}>} $data
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function stations(array $data): array
+    {
+        $out = [];
+        foreach ($data['sections'] as $section) {
+            foreach ($section['stations'] as $station) {
+                $out[(string) $station['name']] = $station;
+            }
+        }
+
+        return $out;
     }
 }

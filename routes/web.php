@@ -27,9 +27,16 @@ Route::get('ip', [IpController::class, 'show']);
 Route::any('tools/viewsource.php', [ViewSourceController::class, 'show']);
 Route::get('startpage.php', [StartpageController::class, 'show']);
 
+// the radio page: browsers check for a newer copy on every load (a cheap 304 when unchanged), so
+// a normal reload never mixes a new page with old cached scripts
+Route::middleware('cache.headers:public;no_cache')->group(static function (): void {
+    Route::get('tha-music.htm', [ProxyController::class, 'get']);
+    Route::get('tha-music.json', [ThaMusicController::class, 'json']);
+    Route::get('tha-music/{file}', [ProxyController::class, 'get'])->where('file', '[a-z]+\.js');
+});
+
 // cacheable routes
 Route::middleware('cache.headers:public;max_age=3600')->group(static function (): void {
-    Route::get('tha-music.htm', [ThaMusicController::class, 'show']);
     Route::get('linux.htm', [ProxyController::class, 'get']);
     Route::get('bookmarks.htm', [ProxyController::class, 'get']);
     Route::get('images/{file}', [ProxyController::class, 'get'])->where('file', '.*');

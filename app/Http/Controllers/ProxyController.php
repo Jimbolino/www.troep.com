@@ -12,6 +12,7 @@ class ProxyController extends Controller
     public function get(Request $request): BinaryFileResponse
     {
         $file = __DIR__.'/../../../resources/static/'.$request->path();
+        abort_unless(is_file($file), 404);
 
         return new BinaryFileResponse($file);
     }

@@ -9,20 +9,19 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response as ClientResponse;
-use Illuminate\Http\Response;
+use Illuminate\Http\JsonResponse;
 use Throwable;
 
 /**
- * Serves tha-music.htm with NPO's aac 256kbps streams filled in.
+ * Serves tha-music.json, the stations of tha-music.htm, with NPO's aac 256kbps streams added.
  *
- * NPO only hands those out as signed HLS links that expire 24 hours after they are made, so the
- * page marks each channel with <!--npo:slug--> and the marker becomes a fresh link here. When NPO
- * fails the marker stays an invisible comment and the rest of the row still works.
+ * NPO only hands those out as signed HLS links that expire 24 hours after they are made, so
+ * stations name their NPO channel ("npo": "npo-radio-2") and get a fresh link here. When NPO
+ * fails the station just has its other streams.
  */
 final class ThaMusicController extends Controller
 {
-    private const FILE = __DIR__.'/../../../resources/static/tha-music.htm';
-    private const MARKER = '~(</a>)?<!--npo:([a-z0-9-]+)-->~';
+    private const FILE = __DIR__.'/../../../resources/static/tha-music.json';
     private const CACHE_KEY = 'tha-music-npo-256:';
     private const GRAPHQL = 'https://api.nporadio.nl/graphql';
     private const STREAM_LINK = 'https://prod.npoplayer.nl/stream-link';
@@ -36,23 +35,31 @@ final class ThaMusicController extends Controller
     {
     }
 
-    public function show(): Response
+    public function json(): JsonResponse
     {
-        $html = (string) file_get_contents(self::FILE);
-        preg_match_all(self::MARKER, $html, $matches);
-        $links = $this->links(array_values(array_unique($matches[2])));
-
-        $html = (string) preg_replace_callback(self::MARKER, static function (array $match) use ($links): string {
-            $url = $links[$match[2]] ?? null;
-            if (null === $url) {
-                return $match[0];
+        $data = json_decode((string) file_get_contents(self::FILE), true, 512, \JSON_THROW_ON_ERROR);
+        $slugs = [];
+        foreach ($data['sections'] as $section) {
+            foreach ($section['stations'] as $station) {
+                if (isset($station['npo'])) {
+                    $slugs[] = $station['npo'];
+                }
             }
-            $link = '<a href="'.htmlspecialchars($url).'" target="_blank">aac 256kbps (HLS)</a>';
+        }
+        $links = $this->links(array_values(array_unique($slugs)));
 
-            return '' === $match[1] ? $link : $match[1].' &middot; '.$link;
-        }, $html);
+        foreach ($data['sections'] as &$section) {
+            foreach ($section['stations'] as &$station) {
+                $url = $links[$station['npo'] ?? ''] ?? null;
+                if (null !== $url) {
+                    $station['streams'][] = ['url' => $url, 'codec' => 'aac', 'kbps' => 256, 'hls' => true, 'signed' => true];
+                }
+            }
+            unset($station);
+        }
+        unset($section);
 
-        return new Response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return new JsonResponse($data, 200, [], \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
     }
 
     /**
