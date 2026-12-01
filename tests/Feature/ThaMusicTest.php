@@ -73,6 +73,16 @@ final class ThaMusicTest extends TestCase
         $this->get('/tha-music/missing.js')->assertStatus(404);
     }
 
+    public function testStaticFilesRevalidateOnContent(): void
+    {
+        $response = $this->get('/tha-music/player.js');
+        $etag = $response->headers->get('ETag');
+        self::assertNotNull($etag);
+        self::assertFalse($response->headers->has('Last-Modified'));
+        $this->get('/tha-music/player.js', ['If-None-Match' => $etag])->assertStatus(304);
+        $this->get('/tha-music/player.js', ['If-None-Match' => '"old"'])->assertStatus(200);
+    }
+
     public function testVariant(): void
     {
         // Akamai: master signed in its query, variant lines carry their own token in the path

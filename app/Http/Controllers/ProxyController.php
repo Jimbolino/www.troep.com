@@ -14,6 +14,8 @@ class ProxyController extends Controller
         $file = __DIR__.'/../../../resources/static/'.$request->path();
         abort_unless(is_file($file), 404);
 
-        return new BinaryFileResponse($file);
+        // The deploy package gives every file the same date (1980), so a Last-Modified check would
+        // always say "not modified" and Cloudflare would keep serving an old copy: use the content.
+        return new BinaryFileResponse($file, autoEtag: true, autoLastModified: false);
     }
 }
