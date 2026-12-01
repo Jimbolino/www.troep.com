@@ -40,12 +40,12 @@ export class Player extends EventTarget {
         this.relay = relay;
         this.throttle = new Throttle();
         // settings
-        this.target = 5; // buffer seconds
+        this.target = 600; // buffer seconds
         this.waitForFull = false; // start at once and grow the buffer while playing, or wait for the target
         this.speedMode = 'auto'; // or 'manual'
         this.manualRate = 1;
-        this.maxAdjust = 0.02; // auto speed stays within ±2%
-        this.talkMode = 'play'; // 'mute' or 'skip'
+        this.maxAdjust = 0.05; // auto speed stays within ±5%
+        this.talkMode = 'skip-play'; // 'play', 'mute', 'skip' or 'skip-play'
         this.minTalk = 6; // shorter talk (a station ID, a name over an intro) plays on
         this.talkBias = 0; // talk detection: below 0 stricter, above 0 catches more talk under music
         this.talkOverride = null; // a talk block the user chose to hear by seeking into it
@@ -54,7 +54,7 @@ export class Player extends EventTarget {
         this.talkState = '';
         this.quality = 'auto'; // or a variant index
         this.rewind = 60 * 60; // seconds kept behind the playhead to go back to
-        this.audio.preservesPitch = false; // ±2% sounds better resampled than time-stretched
+        this.audio.preservesPitch = true; // keep pitch by default; untick it to resample instead
 
         this.log = [];
         this.timer = null;
@@ -116,7 +116,7 @@ export class Player extends EventTarget {
         // Chrome clamps a seek to what it thinks the media's length is
         this.ms.duration = Infinity;
         this.ms.setLiveSeekableRange(0, 1e7);
-        this.audio.preservesPitch = this.audio.preservesPitch ?? false;
+        this.audio.preservesPitch = this.audio.preservesPitch ?? true;
 
         const start = index ?? this.pick();
         this.current = start;
@@ -429,7 +429,7 @@ export class Player extends EventTarget {
             this.audio.preservesPitch = true;
             this.ffFrom = this.audio.currentTime;
         } else {
-            this.audio.preservesPitch = this.pitchBefore ?? false;
+            this.audio.preservesPitch = this.pitchBefore ?? true;
             this.note(`fast-forwarded ${(this.audio.currentTime - this.ffFrom).toFixed(1)}s`);
             this.talkOverride = this.talkBlocks().find((x) => x.t0 <= this.audio.currentTime && this.audio.currentTime < x.t1 + 1)?.t0 ?? null;
             this.overrideWhy = null;

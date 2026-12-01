@@ -91,7 +91,7 @@ function bufferValue() {
 }
 
 $('target').max = BUFFER_STEPS.length - 1;
-$('target').value = BUFFER_STEPS.indexOf(5);
+$('target').value = BUFFER_STEPS.indexOf(600);
 $('target').addEventListener('input', () => {
     $('target-value').textContent = duration(bufferValue());
     player.setTarget(bufferValue());
