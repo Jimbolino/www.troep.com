@@ -1,5 +1,7 @@
 service: troep
 configValidationMode: error
+# 4.47.0 changed the awsLambdaRuntime schema and Bref 3.x crashes on it (brefphp/bref#2328)
+frameworkVersion: 4.46.0
 
 provider:
     name: aws

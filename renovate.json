@@ -3,5 +3,12 @@
   "extends": [
     "config:recommended",
     ":maintainLockFilesWeekly"
+  ],
+  "packageRules": [
+    {
+      "description": "Serverless 4.47+ changed the awsLambdaRuntime schema; Bref 3.x crashes on it (brefphp/bref#2328). Bref's fix needs osls (Bref 4).",
+      "matchPackageNames": ["serverless"],
+      "allowedVersions": "<4.47.0"
+    }
   ]
 }
