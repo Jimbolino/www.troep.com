@@ -39,6 +39,7 @@ Route::middleware('cache.headers:public;no_cache')->group(static function (): vo
 Route::middleware('cache.headers:public;max_age=3600')->group(static function (): void {
     Route::get('linux.htm', [ProxyController::class, 'get']);
     Route::get('bookmarks.htm', [ProxyController::class, 'get']);
+    Route::get('adblock-radio-privacy.htm', [ProxyController::class, 'get']);
     Route::get('images/{file}', [ProxyController::class, 'get'])->where('file', '.*');
 
     Route::get('troep', [FileListController::class, 'index']);
