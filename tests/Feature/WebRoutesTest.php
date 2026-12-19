@@ -60,6 +60,9 @@ final class WebRoutesTest extends TestCase
 
         $response = $this->get('/tha-music.htm');
         $response->assertStatus(200);
+
+        $response = $this->get('/adblock-radio-privacy.htm');
+        $response->assertStatus(200);
     }
 
     public function testTroep(): void
