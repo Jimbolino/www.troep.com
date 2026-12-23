@@ -15,12 +15,16 @@ provider:
     environment:
         APP_KEY: ${env:APP_KEY}
         APP_NAME: ${env:APP_NAME}
-        AWS_BUCKET: ${env:AWS_BUCKET}
         BREF_BINARY_RESPONSES: '1'
         DEBUG_IPS: ${env:DEBUG_IPS}
+        FILESYSTEM_DRIVER: r2
         MAIL_FROM_ADDRESS: ${env:MAIL_FROM_ADDRESS}
         MAIL_TO_ADDRESS: ${env:MAIL_TO_ADDRESS}
         PROXY_COUNT: ${env:PROXY_COUNT}
+        R2_ACCESS_KEY_ID: ${env:R2_ACCESS_KEY_ID}
+        R2_BUCKET: troep-files
+        R2_ENDPOINT: https://d2bb8f2dce6d446b3fd4fba400388e23.r2.cloudflarestorage.com
+        R2_SECRET_ACCESS_KEY: ${env:R2_SECRET_ACCESS_KEY}
         REAL_AWS_ACCESS_KEY_ID: ${env:REAL_AWS_ACCESS_KEY_ID}
         REAL_AWS_SECRET_ACCESS_KEY: ${env:REAL_AWS_SECRET_ACCESS_KEY}
     iam:
