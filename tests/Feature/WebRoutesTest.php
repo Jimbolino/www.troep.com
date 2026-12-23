@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\DebugController;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 final class WebRoutesTest extends TestCase
@@ -76,6 +78,24 @@ final class WebRoutesTest extends TestCase
         $response->assertStatus(200);
 
         Storage::disk('local')->delete('troep/HEADER.html');
+    }
+
+    public function testTroepRedirectsBigFiles(): void
+    {
+        $disk = self::createStub(FilesystemAdapter::class);
+        $disk->method('exists')->willReturn(true);
+        $disk->method('directoryExists')->willReturn(false);
+        $disk->method('providesTemporaryUrls')->willReturn(true);
+        $disk->method('temporaryUrl')->willReturn('https://bucket.example/file');
+        $disk->method('response')->willReturn(new StreamedResponse());
+        $disk->method('size')->willReturnMap([
+            ['troep/small.bin', 1024 * 1024],
+            ['troep/big.bin', 1024 * 1024 + 1],
+        ]);
+        Storage::set('local', $disk);
+
+        $this->get('/troep/small.bin')->assertStatus(200);
+        $this->get('/troep/big.bin')->assertRedirect('https://bucket.example/file');
     }
 
     public function testNavicat(): void

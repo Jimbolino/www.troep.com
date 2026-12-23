@@ -13,6 +13,9 @@ class FileListController extends Controller
     private const MOVED_BEFORE = '2026-12-24';
     private const S3_UPLOAD = '2021-07-11 02:57';
 
+    // bigger files are downloaded from the bucket itself, Lambda can't return more than about 4.5 MB
+    private const MAX_PROXY_SIZE = 1024 * 1024;
+
     private string $dir = 'troep';
     private FilesystemManager $storage;
 
@@ -31,6 +34,11 @@ class FileListController extends Controller
             $this->dir .= '/'.$file;
 
             return $this->index();
+        }
+
+        if ($this->storage->providesTemporaryUrls() && $this->storage->size($this->dir.'/'.$file) > self::MAX_PROXY_SIZE) {
+            // valid for much longer than the hour that browsers may cache this redirect
+            return redirect()->away($this->storage->temporaryUrl($this->dir.'/'.$file, now()->addDay()));
         }
 
         $headers = [];
