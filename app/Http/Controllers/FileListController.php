@@ -9,6 +9,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class FileListController extends Controller
 {
+    // R2 can't keep the dates of files copied into it: everything up to the move dates from the upload to S3
+    private const MOVED_BEFORE = '2026-12-24';
+    private const S3_UPLOAD = '2021-07-11 02:57';
+
     private string $dir = 'troep';
     private FilesystemManager $storage;
 
@@ -71,7 +75,7 @@ class FileListController extends Controller
                 'icon' => $icon,
                 'path' => $file['path'],
                 'size' => $this->niceSize($file['fileSize'] ?? null),
-                'timestamp' => $file['lastModified'],
+                'timestamp' => $this->timestamp($file['lastModified'] ?? null),
             ];
         }
 
@@ -81,6 +85,16 @@ class FileListController extends Controller
         ];
 
         return view('filelist', $data);
+    }
+
+    // folders have no date of their own
+    private function timestamp(?int $lastModified): int
+    {
+        if (null === $lastModified || $lastModified < strtotime(self::MOVED_BEFORE)) {
+            return (int) strtotime(self::S3_UPLOAD);
+        }
+
+        return $lastModified;
     }
 
     private function niceSize($bytes): string
