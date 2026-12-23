@@ -83,7 +83,7 @@ class FileListController extends Controller
                 'icon' => $icon,
                 'path' => $file['path'],
                 'size' => $this->niceSize($file['fileSize'] ?? null),
-                'timestamp' => $this->timestamp($file['lastModified'] ?? null),
+                'timestamp' => $this->timestamp($file['path'], $file['lastModified'] ?? null),
             ];
         }
 
@@ -96,10 +96,10 @@ class FileListController extends Controller
     }
 
     // folders have no date of their own
-    private function timestamp(?int $lastModified): int
+    private function timestamp(string $path, ?int $lastModified): int
     {
         if (null === $lastModified || $lastModified < strtotime(self::MOVED_BEFORE)) {
-            return (int) strtotime(self::S3_UPLOAD);
+            return (int) strtotime(config('troep_dates')[$path] ?? self::S3_UPLOAD);
         }
 
         return $lastModified;
