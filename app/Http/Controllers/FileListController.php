@@ -67,6 +67,9 @@ class FileListController extends Controller
             'txt' => 'text',
         ];
 
+        // the real dates of the files, from an old copy on a server: the bucket only knows when they were uploaded
+        $dates = json_decode((string) file_get_contents(resource_path('troep-dates.json')), true, 512, \JSON_THROW_ON_ERROR);
+
         $files = [];
         foreach ($listContents as $file) {
             if ($file['path'] === $this->dir) {
@@ -83,7 +86,7 @@ class FileListController extends Controller
                 'icon' => $icon,
                 'path' => $file['path'],
                 'size' => $this->niceSize($file['fileSize'] ?? null),
-                'timestamp' => $this->timestamp($file['path'], $file['lastModified'] ?? null),
+                'timestamp' => $this->timestamp($file['lastModified'] ?? null, $dates[$file['path']] ?? self::S3_UPLOAD),
             ];
         }
 
@@ -96,10 +99,10 @@ class FileListController extends Controller
     }
 
     // folders have no date of their own
-    private function timestamp(string $path, ?int $lastModified): int
+    private function timestamp(?int $lastModified, string $original): int
     {
         if (null === $lastModified || $lastModified < strtotime(self::MOVED_BEFORE)) {
-            return (int) strtotime(config('troep_dates')[$path] ?? self::S3_UPLOAD);
+            return (int) strtotime($original);
         }
 
         return $lastModified;
